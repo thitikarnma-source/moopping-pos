@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="theme-color" content="#c0392b">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+<title>หมูปิ้ง POS</title>
+</head>
+<body>
+<header><h1>หมูปิ้ง POS</h1><button id="settingsBtn" class="ghost">⚙</button></header>
+<nav id="tabs"><button data-v="viewSell" class="on">ขาย</button><button data-v="viewOrders">ออเดอร์</button><button data-v="viewCust">ลูกค้า</button><button data-v="viewStock">สต็อก</button></nav>
+<main>
+<div id="viewOrders" hidden>
+  <div class="actions"><button id="ordNew" class="primary">+ ออเดอร์ใหม่</button></div>
+  <div id="pickups"></div>
+  <h3>แผนผลิต</h3>
+  <label>วันที่รับ<input id="planDate" type="date"></label>
+  <div id="planOut"></div>
+  <div class="actions"><button id="planCopy" class="ghost">คัดลอกรายการซื้อของ</button></div>
+</div>
+<div id="viewCust" hidden>
+  <input id="custQ" type="search" placeholder="ค้นหาชื่อ / เบอร์โทร">
+  <div class="actions"><button id="custNew" class="primary">+ ลูกค้าใหม่</button></div>
+  <div id="custList"></div>
+</div>
+<div id="viewStock" hidden>
+  <label>วันที่<input id="stDate" type="date"></label>
+  <div id="stPrev" style="font-size:.9em;color:#666"></div>
+  <div id="stFields"></div>
+  <label>หมายเหตุ<input id="stNote"></label>
+  <div id="stCalc" class="card"></div>
+  <div class="actions"><button id="stSave" class="primary">บันทึกสต็อก</button></div>
+  <h3>7 วันล่าสุด</h3>
+  <div id="stList"></div>
+</div>
+<div id="viewSell">
+  <section class="menu" id="menu"></section>
+  <section id="cart"></section>
+  <div id="profitLine" style="text-align:center;font-weight:bold"></div>
+  <div class="total">รวม <span id="total">0</span> บาท</div>
+  <div class="actions">
+    <button id="clearBtn" class="ghost">ล้าง</button>
+    <button id="cashBtn" class="primary">รับเงินสด</button>
+    <button id="ppBtn" class="primary">พร้อมเพย์ QR</button>
+  </div>
+</div>
+<div id="status"></div>
+  <div class="syncbar"><span id="netBadge" class="badge"></span><span id="pendingBadge"></span><span id="syncErr" style="color:#c0392b;font-size:.85em"></span><span id="syncFail" style="color:#c0392b;font-size:.85em;text-decoration:underline;cursor:pointer"></span><button id="syncBtn" class="ghost">ส่งตอนนี้</button></div>
+</main>
+
+<div id="custDlg" class="dlg" hidden><div class="box">
+  <h2>ลูกค้า</h2>
+  <label>ชื่อ<input id="cName"></label>
+  <label>เบอร์โทร<input id="cPhone" type="tel"></label>
+  <label>LINE ID<input id="cLine"></label>
+  <label>Facebook<input id="cFb"></label>
+  <label>หมายเหตุ<input id="cNote"></label>
+  <div class="actions"><button id="custCancel" class="ghost">ปิด</button><button id="custSave" class="primary">บันทึก</button></div>
+</div></div>
+
+<div id="ordDlg" class="dlg" hidden><div class="box">
+  <h2>ออเดอร์ล่วงหน้า</h2>
+  <div id="oCust" style="font-weight:bold"></div>
+  <input id="oCustQ" type="search" placeholder="ค้นหาลูกค้า ชื่อ / เบอร์">
+  <div id="oCustList"></div>
+  <button id="oCustNew" class="ghost">+ ลูกค้าใหม่</button>
+  <div class="menu" id="oMenu"></div>
+  <div id="oCart"></div>
+  <p>รวม <b id="oTotal">0</b> บาท</p>
+  <label>วัน-เวลารับ<input id="oPickup" type="datetime-local"></label>
+  <label>หมายเหตุ<input id="oNote"></label>
+  <label><input id="oPaid" type="checkbox"> จ่ายแล้ว</label>
+  <select id="oMethod"><option value="cash">เงินสด</option><option value="promptpay">พร้อมเพย์</option></select>
+  <div class="actions"><button id="oCancel" class="ghost">ปิด</button><button id="oSave" class="primary">บันทึก</button></div>
+</div></div>
+
+<div id="payDlg" class="dlg" hidden><div class="box">
+  <h2>จ่ายแล้ว</h2>
+  <p>ยอด <b id="payTotal">0</b> บาท</p>
+  <div class="actions"><button id="payCash" class="primary">เงินสด</button><button id="payPp" class="primary">พร้อมเพย์ QR</button></div>
+  <div class="actions"><button id="payLater" class="ghost" hidden>ค้างจ่าย (รับของไปก่อน)</button><button id="payCancel" class="ghost">ปิด</button></div>
+</div></div>
+
+<div id="cashDlg" class="dlg" hidden><div class="box">
+  <h2>รับเงินสด</h2>
+  <p>ยอด <b id="cashTotal">0</b> บาท</p>
+  <input id="cashIn" type="number" inputmode="numeric" placeholder="เงินที่รับ">
+  <div class="quick" id="quick"></div>
+  <p>เงินทอน <b id="changeOut">0</b> บาท</p>
+  <div class="actions"><button id="cashCancel" class="ghost">ยกเลิก</button><button id="cashOk" class="primary">ยืนยัน</button></div>
+</div></div>
+
+<div id="ppDlg" class="dlg" hidden><div class="box" style="text-align:center">
+  <h2>พร้อมเพย์ QR</h2>
+  <div id="ppQr" style="width:100%;max-width:300px;margin:0 auto"></div>
+  <p>ยอด <b id="ppTotal">0</b> บาท</p>
+  <p>ผู้รับ <b id="ppMask"></b></p>
+  <div class="actions"><button id="ppCancel" class="ghost">ยกเลิก</button><button id="ppOk" class="primary">รับเงินแล้ว</button></div>
+</div></div>
+
+<div id="setDlg" class="dlg" hidden><div class="box">
+  <h2>ตั้งค่า</h2>
+  <label>Apps Script URL<input id="urlIn" type="url"></label>
+  <label>Token<input id="tokenIn" type="password"></label>
+  <label>PromptPay ID (เบอร์โทร 10 หลัก / เลขบัตร 13 หลัก)<input id="ppIdIn" type="text" inputmode="numeric"></label>
+  <h3>เมนู</h3>
+  <div id="menuEd"></div>
+  <button id="menuAdd" class="ghost">+ เพิ่มรายการ</button>
+  <h3>ต้นทุน</h3>
+  <div id="costEd"></div>
+  <p id="costPreview" style="font-size:.9em"></p>
+  <div class="actions"><button id="setCancel" class="ghost">ปิด</button><button id="setSave" class="primary">บันทึก</button></div>
+</div></div>
+<script src="pricing.js"></script>
+<script src="cost.js"></script>
+<script src="outbox.js"></script>
+<script src="orders.js"></script>
+<script src="plan.js"></script>
+<script src="stock.js"></script>
+<script src="promptpay.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="app.js"></script>
+</body></html>

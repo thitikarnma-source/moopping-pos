@@ -1,0 +1,31 @@
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Noto Sans Thai",sans-serif;background:#faf6f0;color:#222}
+header{display:flex;justify-content:space-between;align-items:center;background:#c0392b;color:#fff;padding:10px 14px}
+h1{font-size:20px;margin:0}
+main{padding:12px;max-width:480px;margin:auto}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;border:0;border-radius:12px;padding:14px;cursor:pointer}
+.item{background:#fff;border:2px solid #c0392b;font-size:22px;min-height:100px}
+.item small{display:block;font-size:13px;color:#666;margin-top:4px}
+.item:active{background:#f6d5d0}
+.primary{background:#27ae60;color:#fff;font-size:20px;flex:1;min-height:60px}
+.ghost{background:#ddd;font-size:16px;min-height:60px}
+header .ghost{min-height:0;padding:6px 12px}
+.actions{display:flex;gap:10px;margin-top:10px}
+.row{display:flex;align-items:center;gap:8px;background:#fff;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:18px}
+.row .n{flex:1}.row button{width:44px;height:44px;padding:0;font-size:22px;background:#eee}
+.total{font-size:28px;text-align:right;margin-top:12px;font-weight:bold}
+#status{margin-top:10px;text-align:center;min-height:24px;max-width:480px;margin-left:auto;margin-right:auto}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg[hidden]{display:none}
+.dlg{z-index:10}#custDlg,#payDlg,#cashDlg,#ppDlg{z-index:20}#setDlg{z-index:30}
+.dhead.unpaid{color:#c0392b}
+.box{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:400px}
+.box input{width:100%;font-size:24px;padding:10px;margin:6px 0}
+.box label{display:block;font-size:14px;margin-top:8px}
+.quick{display:flex;gap:8px;flex-wrap:wrap}.quick button{background:#eee;flex:1}
+.syncbar{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px;font-size:14px}.badge{padding:2px 8px;border-radius:10px;color:#fff}.badge.on{background:#27ae60}.badge.off{background:#c0392b}
+
+nav#tabs{display:flex}nav#tabs button{flex:1;padding:12px;border:0;background:#eee;font-size:1em}nav#tabs button.on{background:#c0392b;color:#fff}
+.card{border:1px solid #ddd;border-radius:8px;padding:8px;margin:6px 0}.card small{color:#666}
+.dhead{font-weight:bold;margin-top:10px}.dhead.past{color:#c0392b}
