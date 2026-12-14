@@ -50,6 +50,13 @@
     return { token: token, sale: rec };
   }
 
+  // POST helper (text/plain => no CORS preflight). Token only ever goes in the body, never the URL.
+  function api(fetchFn, url, body) {
+    return fetchFn(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); });
+  }
+  function getBody(token, what) { return { token: token, action: 'get', what: what }; }
+
   function idbStorage(idb) {
     var DB = 'pos-db', STORE = 'outbox';
     var dbp = null;
@@ -78,5 +85,5 @@
       count: function () { return tx('readonly', function (st) { return st.count(); }); }
     };
   }
-  return { createSyncer: createSyncer, idbStorage: idbStorage, makeRecord: makeRecord, toBody: toBody };
+  return { createSyncer: createSyncer, idbStorage: idbStorage, makeRecord: makeRecord, toBody: toBody, api: api, getBody: getBody };
 });

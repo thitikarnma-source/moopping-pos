@@ -314,8 +314,8 @@
     if (!url || !navigator.onLine) return Promise.resolve();
     if (localStorage.getItem('configDirty') === '1') return pushConfig(); // local edits win until pushed
     var ver = saveVer;
-    return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 'action=config&token=' + encodeURIComponent(token || ''))
-      .then(function (r) { return r.json(); }).then(function (r) {
+    return Outbox.api(fetch.bind(window), url, Outbox.getBody(token, 'config'))
+      .then(function (r) {
         if (ver !== saveVer || localStorage.getItem('configDirty') === '1') return; // local save happened meanwhile
         if (r.ok && Array.isArray(r.menu) && r.menu.length) {
           config = { menu: r.menu, settings: Cost.normalize(r.settings) };
@@ -517,7 +517,7 @@
   function refreshRecs() {
     var url = localStorage.getItem('apiUrl'), token = localStorage.getItem('apiToken');
     if (!url || !navigator.onLine) return Promise.resolve();
-    function get(a) { return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 'action=' + a + '&token=' + encodeURIComponent(token || '')).then(function (r) { return r.json(); }); }
+    function get(a) { return Outbox.api(fetch.bind(window), url, Outbox.getBody(token, a)); }
     return Promise.all([get('customers'), get('orders')]).then(function (rs) {
       if (rs[0].ok) customers = Orders.mergeById(customers, rs[0].customers, 'customer_id');
       if (rs[1].ok) orders = Orders.mergeById(orders, rs[1].orders.map(function (o) { ['paid', 'total', 'cost_total', 'profit'].forEach(function (k) { o[k] = Number(o[k]) || 0; }); return o; }), 'order_id');
@@ -587,7 +587,7 @@
     var url = localStorage.getItem('apiUrl'), token = localStorage.getItem('apiToken');
     renderStockList();
     if (!url || !navigator.onLine) return Promise.resolve();
-    return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 'action=stock&token=' + encodeURIComponent(token || '')).then(function (r) { return r.json(); }).then(function (r) {
+    return Outbox.api(fetch.bind(window), url, Outbox.getBody(token, 'stock')).then(function (r) {
       if (!r.ok) return;
       stockRecs = Orders.mergeById(stockRecs, r.stock.map(function (s) { ['produced', 'sent', 'sold_stall', 'sold_orders', 'leftover', 'spoiled', 'variance'].forEach(function (k) { s[k] = Number(s[k]) || 0; }); return s; }), 'stock_id');
       saveStockRecs(); renderStockList();
