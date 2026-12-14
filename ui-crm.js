@@ -77,6 +77,26 @@ $('custSave').onclick = function () {
   if (custDone) custDone(c);
 };
 
+// wholesale: tiers kept per device in localStorage (like lapsedDays); order type = ws:1 flag on item lines (no sheet change)
+function wsTiers() { var t = Wholesale.parseTiers(localStorage.getItem('wsTiers') || ''); return t.length ? t : Wholesale.DEFAULT_TIERS; }
+function isWholesale(o) { try { return JSON.parse(o.items_json || '[]').some(function (l) { return l.ws === 1; }); } catch (e) { return false; } }
+// Cart price for the order form. wholesale: skewer lines use the tier price for the total skewer qty.
+function orderPrice(cart, ws) {
+  var p = Pricing.priceCart(config.menu, cart);
+  if (!ws) return { p: p, info: null };
+  var sq = 0; p.lines.forEach(function (l) { if (l.kind === 'skewer') sq += l.qty; });
+  var info = Wholesale.priceFor(sq, wsTiers());
+  info.qty = sq;
+  if (info.ok) {
+    p.total = 0;
+    p.lines.forEach(function (l) {
+      if (l.kind === 'skewer') { l.unit_price = info.unit_price; l.line_total = Math.round(l.qty * info.unit_price * 100) / 100; l.ws = 1; }
+      p.total += l.line_total;
+    });
+    p.total = Math.round(p.total * 100) / 100;
+  }
+  return { p: p, info: info };
+}
 // order form
 var oCart = {}, oCustomer = null;
 function renderOrderForm() {
@@ -85,7 +105,9 @@ function renderOrderForm() {
   $('oCustList').innerHTML = q ? Orders.searchCustomers(customers, q).slice(0, 5).map(function (c) {
     return '<button class="ghost" data-id="' + esc(c.customer_id) + '">' + esc(c.name) + ' ' + esc(c.phone || '') + '</button>';
   }).join('') : '';
-  var p = Pricing.priceCart(config.menu, oCart);
+  var ws = $('oWs').checked, op = orderPrice(oCart, ws), p = op.p, info = op.info;
+  $('oTier').innerHTML = !ws ? '' : info.ok ? 'ขายส่ง ' + info.qty + ' ไม้ ราคา ' + info.unit_price + ' บาท/ไม้ (ตั้งแต่ ' + info.tier.min + ' ไม้)'
+    : '<span style="color:#c0392b">ขายส่งขั้นต่ำ ' + info.min_qty + ' ไม้ (ตอนนี้ ' + info.qty + ') บันทึกไม่ได้</span>';
   $('oCart').innerHTML = p.lines.map(function (l) {
     return '<div class="row"><span class="n">' + esc(l.name) + ' x' + l.qty + ' = ' + l.line_total + '</span>' +
       '<button data-d="-1" data-k="' + esc(l.id) + '">−</button><button data-d="1" data-k="' + esc(l.id) + '">+</button></div>';
@@ -93,7 +115,7 @@ function renderOrderForm() {
   $('oTotal').textContent = p.total;
 }
 $('ordNew').onclick = function () {
-  oCart = {}; oCustomer = null; $('oCustQ').value = ''; $('oNote').value = ''; $('oPaid').checked = false; $('oMethod').value = 'cash';
+  oCart = {}; oCustomer = null; $('oCustQ').value = ''; $('oNote').value = ''; $('oPaid').checked = false; $('oWs').checked = false; $('oMethod').value = 'cash';
   var d = new Date(Date.now() + 86400000);
   $('oPickup').value = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T09:00';
   $('oMenu').innerHTML = activeMenu().map(function (m) {
@@ -104,6 +126,7 @@ $('ordNew').onclick = function () {
 $('oMenu').onclick = function (e) { var b = e.target.closest('.item'); if (b) { oCart[b.dataset.item] = (oCart[b.dataset.item] || 0) + 1; renderOrderForm(); } };
 $('oCart').onclick = function (e) { var b = e.target.closest('button'); if (b) { oCart[b.dataset.k] = Math.max(0, (oCart[b.dataset.k] || 0) + +b.dataset.d); renderOrderForm(); } };
 $('oCustQ').oninput = renderOrderForm;
+$('oWs').onchange = renderOrderForm;
 $('oCustList').onclick = function (e) {
   var b = e.target.closest('button'); if (!b) return;
   oCustomer = customers.filter(function (c) { return c.customer_id === b.dataset.id; })[0]; $('oCustQ').value = ''; renderOrderForm();
@@ -111,15 +134,16 @@ $('oCustList').onclick = function (e) {
 $('oCustNew').onclick = function () { openCust(null, function (c) { oCustomer = c; renderOrderForm(); }); };
 $('oCancel').onclick = function () { $('ordDlg').hidden = true; };
 $('oSave').onclick = function () {
-  var p = Pricing.priceCart(config.menu, oCart);
+  var ws = $('oWs').checked, op = orderPrice(oCart, ws), p = op.p;
   if (!oCustomer) { showStatus('เลือกลูกค้าก่อน', true); return; }
   if (!p.lines.length) { showStatus('เลือกสินค้าก่อน', true); return; }
+  if (ws && !op.info.ok) { showStatus('ขายส่งขั้นต่ำ ' + op.info.min_qty + ' ไม้', true); return; }
   if (!$('oPickup').value) { showStatus('ใส่วัน-เวลารับ', true); return; }
   var cost = Math.round(Cost.saleCost(p.lines, config.settings, Cost.skewerCount(p.lines)) * 100) / 100, paid = $('oPaid').checked;
   var t = nowIso();
   $('ordDlg').hidden = true;
   saveOrder({ order_id: uuid(), customer_id: oCustomer.customer_id, created_at: t, pickup_at: $('oPickup').value,
-    items_json: JSON.stringify(p.lines.map(function (l) { return { item: l.id, name: l.name, qty: l.qty, unit_price: l.unit_price, line_total: l.line_total }; })),
+    items_json: JSON.stringify(p.lines.map(function (l) { return { item: l.id, name: l.name, qty: l.qty, unit_price: l.unit_price, line_total: l.line_total, ws: l.ws }; })),
     total: p.total, cost_total: cost, profit: Math.round((p.total - cost) * 100) / 100, status: 'pending', paid: paid ? 1 : 0,
     payment_method: paid ? $('oMethod').value : '', note: $('oNote').value.trim(), branch: 'main' });
 };
@@ -134,8 +158,8 @@ function renderPickups() {
       h += '<div class="card" data-id="' + esc(o.order_id) + '"><b>' + esc(String(o.pickup_at).slice(11, 16)) + ' ' + esc(custName(o.customer_id)) + '</b><br>' +
         items.map(function (l) { return esc(l.name) + ' x' + l.qty; }).join(', ') + '<br>' + o.total + ' บาท ' +
         (Number(o.paid) === 1 ? '<span style="color:#27ae60">จ่ายแล้ว</span>' : '<span style="color:#c0392b">ยังไม่จ่าย</span>') +
-        (o.note ? '<br><small>' + esc(o.note) + '</small>' : '') +
-        '<div class="actions">' + (o.status === 'pending' ? '<button data-a="pick">รับแล้ว</button>' : '') + (Number(o.paid) === 1 ? '' : '<button data-a="pay">จ่ายแล้ว</button>') +
+        (isWholesale(o) ? ' <small style="color:#8e44ad">[ขายส่ง]</small>' : '') + (o.note ? '<br><small>' + esc(o.note) + '</small>' : '') +
+        '<div class="actions">' + (o.status === 'pending' ? '<button data-a="pick">' + (isWholesale(o) && Number(o.paid) !== 1 ? 'รับของ (ต้องจ่ายก่อน)' : 'รับแล้ว') + '</button>' : '') + (Number(o.paid) === 1 ? '' : '<button data-a="pay">จ่ายแล้ว</button>') +
         (o.status === 'pending' ? '<button class="ghost" data-a="cancel">ยกเลิก</button>' : '') + '</div></div>';
     });
   });
@@ -166,7 +190,7 @@ $('pickups').onclick = function (e) {
   var n = JSON.parse(JSON.stringify(o));
   if (b.dataset.a === 'pick') {
     if (Number(o.paid) === 1) { n.status = 'picked_up'; saveOrder(n); }
-    else { payTarget = o; payPick = true; $('payTotal').textContent = o.total; $('payLater').hidden = false; $('payDlg').hidden = false; } // unpaid: collect payment first
+    else { payTarget = o; payPick = true; $('payTotal').textContent = o.total; $('payLater').hidden = isWholesale(o); $('payDlg').hidden = false; } // unpaid: collect payment first
   }
   else if (b.dataset.a === 'cancel') { if (confirm('ยกเลิกออเดอร์นี้?')) { n.status = 'cancelled'; saveOrder(n); } }
   else if (b.dataset.a === 'pay') { payTarget = o; payPick = false; $('payLater').hidden = true; $('payTotal').textContent = o.total; $('payDlg').hidden = false; }
@@ -174,7 +198,7 @@ $('pickups').onclick = function (e) {
 $('payCancel').onclick = function () { payTarget = null; payPick = false; $('payDlg').hidden = true; };
 $('payLater').onclick = function () { // picked up but unpaid: stays in the ค้างจ่าย group
   var o = payTarget; payTarget = null; payPick = false; $('payDlg').hidden = true;
-  if (o) { var n = JSON.parse(JSON.stringify(o)); n.status = 'picked_up'; saveOrder(n); }
+  if (o && !isWholesale(o)) { var n = JSON.parse(JSON.stringify(o)); n.status = 'picked_up'; saveOrder(n); }
 };
 $('payCash').onclick = function () { var o = payTarget, pk = payPick; payTarget = null; payPick = false; $('payDlg').hidden = true; if (o) setPaid(o, 'cash', pk); };
 $('payPp').onclick = function () {

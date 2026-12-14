@@ -77,6 +77,8 @@
   <div id="oCustList"></div>
   <button id="oCustNew" class="ghost">+ ลูกค้าใหม่</button>
   <div class="menu" id="oMenu"></div>
+  <label><input id="oWs" type="checkbox"> ขายส่ง (ราคาตามจำนวน ต้องจ่ายก่อนรับของ)</label>
+  <div id="oTier" style="font-size:.9em"></div>
   <div id="oCart"></div>
   <p>รวม <b id="oTotal">0</b> บาท</p>
   <label>วัน-เวลารับ<input id="oPickup" type="datetime-local"></label>
@@ -124,6 +126,7 @@
   <label>เลขพร้อมเพย์ (เบอร์โทร 10 หลัก / เลขบัตร 13 หลัก)<input id="ppIdIn" type="text" inputmode="numeric"></label>
   <label>ลูกค้าหายไปกี่วัน (ไม่สั่งเกินกี่วันถึงจะแสดง)<input id="lapsedDaysIn" type="number" min="1" step="1"></label>
   <label>ข้อความทักลูกค้า (ใช้ {name} แทนชื่อ)<textarea id="lapsedMsgIn" rows="3"></textarea></label>
+  <label>ราคาขายส่ง (จำนวนขั้นต่ำ:ราคาต่อไม้ คั่นด้วยจุลภาค)<input id="wsTiersIn" type="text"></label>
   <h3>เมนู</h3>
   <div id="menuEd"></div>
   <button id="menuAdd" class="ghost">+ เพิ่มรายการ</button>
@@ -137,6 +140,7 @@
 <script src="cost.js"></script>
 <script src="outbox.js"></script>
 <script src="orders.js"></script>
+<script src="wholesale.js"></script>
 <script src="crm-lapsed.js"></script>
 <script src="plan.js"></script>
 <script src="stock.js"></script>
