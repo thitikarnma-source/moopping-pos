@@ -1,5 +1,5 @@
-const C='pos-v14';
-const FILES=['./','index.html','defaults.js','api.js','sync.js','ui-sale.js','ui-crm.js','ui-stock.js','ui-report.js','ui-settings.js','app.js','pricing.js','cost.js','outbox.js','orders.js','plan.js','stock.js','report.js','promptpay.js','vendor/qrcode.js','style.css','manifest.json','icon-192.png','icon-512.png'];
+const C='pos-v15';
+const FILES=['./','index.html','defaults.js','api.js','sync.js','ui-sale.js','ui-crm.js','ui-stock.js','ui-report.js','ui-settings.js','app.js','pricing.js','cost.js','outbox.js','orders.js','crm-lapsed.js','plan.js','stock.js','report.js','promptpay.js','vendor/qrcode.js','style.css','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

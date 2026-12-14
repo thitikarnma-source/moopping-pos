@@ -28,7 +28,30 @@ function renderCust() {
     return '<div class="card" data-id="' + esc(c.customer_id) + '"><b>' + esc(c.name) + '</b> <small>' + esc(c.phone || '') + '</small><br><small>' +
       esc([c.line_id && 'LINE ' + c.line_id, c.facebook && 'FB ' + c.facebook, c.note].filter(Boolean).join(' | ')) + '</small></div>';
   }).join('') || '<p>ยังไม่มีลูกค้า</p>';
+  renderLapsed();
 }
+function lapsedDays() { return Math.max(1, Number(localStorage.getItem('lapsedDays')) || 30); }
+function lapsedMsg() { return localStorage.getItem('lapsedMsg') || CrmLapsed.DEFAULT_MSG; }
+function renderLapsed() {
+  var r = CrmLapsed.compute(customers, orders, todayKey(), lapsedDays()), h = '';
+  function btn(c) { return '<div class="actions"><button data-a="line" data-id="' + esc(c.customer_id) + '">ทักไลน์</button></div>'; }
+  r.lapsed.forEach(function (x) {
+    h += '<div class="card"><b>' + esc(x.customer.name) + '</b> <small>' + esc(x.customer.phone || '') + '</small><br>หายไป ' + x.days + ' วัน <small>(สั่งล่าสุด ' + esc(x.lastDate) + ')</small>' + btn(x.customer) + '</div>';
+  });
+  if (r.never.length) {
+    h += '<div class="dhead">ยังไม่เคยสั่ง (' + r.never.length + ')</div>';
+    r.never.forEach(function (c) { h += '<div class="card"><b>' + esc(c.name) + '</b> <small>' + esc(c.phone || '') + '</small>' + btn(c) + '</div>'; });
+  }
+  $('lapsedList').innerHTML = h || '<p>ไม่มีลูกค้าที่หายไป</p>';
+}
+$('lapsedList').onclick = function (e) {
+  var b = e.target.closest('button[data-a="line"]'); if (!b) return;
+  var c = customers.filter(function (x) { return x.customer_id === b.dataset.id; })[0]; if (!c) return;
+  var msg = CrmLapsed.message(lapsedMsg(), c.name), url = c.line_id ? CrmLapsed.lineUrl(c.line_id) : 'https://line.me/R/';
+  function go() { window.open(url, '_blank'); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg).then(function () { showStatus('คัดลอกข้อความแล้ว วางในไลน์ได้เลย'); go(); }, function () { prompt('คัดลอกข้อความนี้', msg); go(); });
+  else { prompt('คัดลอกข้อความนี้', msg); go(); }
+};
 $('custQ').oninput = renderCust;
 function openCust(c, done) {
   editCust = c || { customer_id: uuid(), created_at: nowIso(), branch: 'main' };

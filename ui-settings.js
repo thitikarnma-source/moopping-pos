@@ -11,6 +11,7 @@ function openSettings() {
   $('urlIn').value = localStorage.getItem('apiUrl') || '';
   $('tokenIn').value = localStorage.getItem('apiToken') || '';
   $('ppIdIn').value = localStorage.getItem('promptpayId') || '';
+  $('lapsedDaysIn').value = lapsedDays(); $('lapsedMsgIn').value = lapsedMsg();
   draftMenu = JSON.parse(JSON.stringify(config.menu));
   renderMenuEd(); renderCostEd();
   $('tokenIn').type = 'password'; $('tokShow').textContent = 'แสดง';
@@ -78,6 +79,8 @@ $('setSave').onclick = function () {
   localStorage.setItem('apiUrl', $('urlIn').value.trim());
   localStorage.setItem('apiToken', $('tokenIn').value.trim());
   localStorage.setItem('promptpayId', $('ppIdIn').value.replace(/[^0-9]/g, ''));
+  localStorage.setItem('lapsedDays', String(Math.max(1, Math.round(Number($('lapsedDaysIn').value)) || 30)));
+  localStorage.setItem('lapsedMsg', $('lapsedMsgIn').value.trim() || CrmLapsed.DEFAULT_MSG);
   readMenuEd();
   config = { menu: draftMenu, settings: readCostEd() };
   saveVer++;

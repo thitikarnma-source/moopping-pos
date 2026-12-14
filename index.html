@@ -24,6 +24,8 @@
   <input id="custQ" type="search" placeholder="ค้นหาชื่อ / เบอร์โทร">
   <div class="actions"><button id="custNew" class="primary">+ ลูกค้าใหม่</button></div>
   <div id="custList"></div>
+  <h3>ลูกค้าที่หายไป</h3>
+  <div id="lapsedList"></div>
 </div>
 <div id="viewStock" hidden>
   <label>วันที่<input id="stDate" type="date"></label>
@@ -120,6 +122,8 @@
   <label>ที่อยู่ระบบหลังบ้าน (URL)<input id="urlIn" type="url" placeholder="https://script.google.com/..."></label>
   <label>รหัสผ่านเชื่อมต่อ (Token)<span class="pw"><input id="tokenIn" type="password" autocomplete="off"><button type="button" id="tokShow" class="ghost">แสดง</button></span></label>
   <label>เลขพร้อมเพย์ (เบอร์โทร 10 หลัก / เลขบัตร 13 หลัก)<input id="ppIdIn" type="text" inputmode="numeric"></label>
+  <label>ลูกค้าหายไปกี่วัน (ไม่สั่งเกินกี่วันถึงจะแสดง)<input id="lapsedDaysIn" type="number" min="1" step="1"></label>
+  <label>ข้อความทักลูกค้า (ใช้ {name} แทนชื่อ)<textarea id="lapsedMsgIn" rows="3"></textarea></label>
   <h3>เมนู</h3>
   <div id="menuEd"></div>
   <button id="menuAdd" class="ghost">+ เพิ่มรายการ</button>
@@ -133,6 +137,7 @@
 <script src="cost.js"></script>
 <script src="outbox.js"></script>
 <script src="orders.js"></script>
+<script src="crm-lapsed.js"></script>
 <script src="plan.js"></script>
 <script src="stock.js"></script>
 <script src="report.js"></script>
