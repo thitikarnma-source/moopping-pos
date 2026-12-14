@@ -10,7 +10,7 @@
 </head>
 <body>
 <header><h1>หมูปิ้ง POS</h1><button id="settingsBtn" class="ghost">⚙</button></header>
-<nav id="tabs"><button data-v="viewSell" class="on">ขาย</button><button data-v="viewOrders">ออเดอร์</button><button data-v="viewCust">ลูกค้า</button><button data-v="viewStock">สต็อก</button></nav>
+<nav id="tabs"><button data-v="viewSell" class="on">ขาย</button><button data-v="viewOrders">ออเดอร์</button><button data-v="viewCust">ลูกค้า</button><button data-v="viewStock">สต็อก</button><button data-v="viewReport">รายงาน</button></nav>
 <main>
 <div id="viewOrders" hidden>
   <div class="actions"><button id="ordNew" class="primary">+ ออเดอร์ใหม่</button></div>
@@ -34,6 +34,12 @@
   <div class="actions"><button id="stSave" class="primary">บันทึกสต็อก</button></div>
   <h3>7 วันล่าสุด</h3>
   <div id="stList"></div>
+</div>
+<div id="viewReport" hidden>
+  <div class="actions"><button id="rpDay" class="on">รายวัน</button><button id="rpMonth">รายเดือน</button></div>
+  <label>เลือกช่วง<input id="rpDate" type="date"></label>
+  <div class="actions"><button id="rpGo" class="ghost">โหลดใหม่</button></div>
+  <div id="rpOut"></div>
 </div>
 <div id="viewSell">
   <div id="todayBar">วันนี้ ฿0 · 0 บิล</div>
@@ -129,6 +135,7 @@
 <script src="orders.js"></script>
 <script src="plan.js"></script>
 <script src="stock.js"></script>
+<script src="report.js"></script>
 <script src="promptpay.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="api.js"></script>
@@ -136,6 +143,7 @@
 <script src="ui-sale.js"></script>
 <script src="ui-crm.js"></script>
 <script src="ui-stock.js"></script>
+<script src="ui-report.js"></script>
 <script src="ui-settings.js"></script>
 <script src="app.js"></script>
 </body></html>

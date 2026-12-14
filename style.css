@@ -83,3 +83,5 @@ nav#tabs button.on{background:var(--brand);color:#fff}
 .linkbtn{background:none;color:#1a5fb4;text-decoration:underline;font-size:18px;min-height:48px}
 #doneToast{position:fixed;inset:0;z-index:50;background:rgba(30,142,62,.94);color:#fff;font-size:56px;font-weight:800;display:flex;align-items:center;justify-content:center;pointer-events:none}
 #doneToast[hidden]{display:none}
+#viewReport .actions button{flex:1;background:#ece3d4;font-weight:600}
+#viewReport .actions button.on{background:var(--brand);color:#fff}
