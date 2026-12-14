@@ -38,12 +38,13 @@
 <div id="viewSell">
   <section class="menu" id="menu"></section>
   <section id="cart"></section>
-  <div id="profitLine" style="text-align:center;font-weight:bold"></div>
-  <div class="total">รวม <span id="total">0</span> บาท</div>
-  <div class="actions">
-    <button id="clearBtn" class="ghost">ล้าง</button>
-    <button id="cashBtn" class="primary">รับเงินสด</button>
-    <button id="ppBtn" class="primary">พร้อมเพย์ QR</button>
+  <div id="profitLine"></div>
+  <div id="paybar">
+    <div class="totalrow"><button id="clearBtn" class="ghost">ล้าง</button><div class="total">รวม <span id="total">0</span> ฿</div></div>
+    <div class="actions">
+      <button id="cashBtn" class="primary">💵 รับเงินสด</button>
+      <button id="ppBtn" class="primary pp">📱 พร้อมเพย์ QR</button>
+    </div>
   </div>
 </div>
 <div id="status"></div>
@@ -101,10 +102,12 @@
 </div></div>
 
 <div id="setDlg" class="dlg" hidden><div class="box">
-  <h2>ตั้งค่า</h2>
-  <label>Apps Script URL<input id="urlIn" type="url"></label>
-  <label>Token<input id="tokenIn" type="password"></label>
-  <label>PromptPay ID (เบอร์โทร 10 หลัก / เลขบัตร 13 หลัก)<input id="ppIdIn" type="text" inputmode="numeric"></label>
+  <h2>⚙ ตั้งค่า</h2>
+  <div id="connStatus" class="conn"></div>
+  <p class="hint">วิธีง่ายสุด: เปิดลิงก์ตั้งค่าที่เจ้าของส่งให้ ระบบจะกรอกให้เอง</p>
+  <label>ที่อยู่ระบบหลังบ้าน (URL)<input id="urlIn" type="url" placeholder="https://script.google.com/..."></label>
+  <label>รหัสผ่านเชื่อมต่อ (Token)<span class="pw"><input id="tokenIn" type="password" autocomplete="off"><button type="button" id="tokShow" class="ghost">แสดง</button></span></label>
+  <label>เลขพร้อมเพย์ (เบอร์โทร 10 หลัก / เลขบัตร 13 หลัก)<input id="ppIdIn" type="text" inputmode="numeric"></label>
   <h3>เมนู</h3>
   <div id="menuEd"></div>
   <button id="menuAdd" class="ghost">+ เพิ่มรายการ</button>

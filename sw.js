@@ -1,4 +1,4 @@
-const C='pos-v9';
+const C='pos-v10';
 const FILES=['./','index.html','app.js','pricing.js','cost.js','outbox.js','orders.js','plan.js','stock.js','promptpay.js','vendor/qrcode.js','style.css','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

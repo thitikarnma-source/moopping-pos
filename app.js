@@ -1,4 +1,19 @@
 (function () {
+  // one-tap setup link: #setup=<base64url JSON {url,token}> (fragment never leaves the device)
+  var setupMsg = '';
+  (function () {
+    var m = /^#setup=([A-Za-z0-9_\-]+={0,2})$/.exec(location.hash || '');
+    if (!m) return;
+    try {
+      var b = m[1].replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
+      var j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b), function (c) { return c.charCodeAt(0); })));
+      if (j && typeof j.url === 'string' && typeof j.token === 'string' && j.url && j.token) {
+        localStorage.setItem('apiUrl', j.url.trim()); localStorage.setItem('apiToken', j.token.trim());
+        setupMsg = 'ตั้งค่าเรียบร้อย ✅ พร้อมขาย';
+      } else setupMsg = 'ลิงก์ตั้งค่าไม่ถูกต้อง';
+    } catch (e) { setupMsg = 'ลิงก์ตั้งค่าไม่ถูกต้อง'; }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  })();
   var $ = function (id) { return document.getElementById(id); };
   var cart = {}; // itemId -> qty
   var LABELS = {
@@ -53,16 +68,22 @@
   }
   function renderMenu() {
     $('menu').innerHTML = activeMenu().map(function (m) {
-      return '<button class="item" data-item="' + esc(m.id) + '">' + esc(m.name) + '<small>' + promoText(m) + '</small></button>';
+      var id = esc(m.id);
+      return '<div class="pcard" data-item="' + id + '"><span class="qty" data-q="' + id + '">0</span>' +
+        '<button class="pbody item" data-item="' + id + '"><span class="pname">' + esc(m.name) + '</span><small>' + promoText(m) + '</small></button>' +
+        '<div class="step"><button class="minus" data-d="-1" data-k="' + id + '" aria-label="ลด">−</button>' +
+        '<button class="plus" data-d="1" data-k="' + id + '" aria-label="เพิ่ม">+</button></div></div>';
     }).join('');
   }
   function render() {
     var p = priced(), h = '';
     p.lines.forEach(function (l) {
-      h += '<div class="row"><span class="n">' + esc(l.name) + ' x' + l.qty + ' = ' + l.line_total + '</span>' +
-        '<button data-d="-1" data-k="' + esc(l.id) + '">−</button><button data-d="1" data-k="' + esc(l.id) + '">+</button></div>';
+      h += '<div class="sum"><span>' + esc(l.name) + ' ×' + l.qty + '</span><b>= ' + l.line_total + '฿</b></div>';
     });
     $('cart').innerHTML = h;
+    Array.prototype.forEach.call(document.querySelectorAll('#menu .qty'), function (el) {
+      var q = cart[el.dataset.q] || 0; el.textContent = q; el.parentNode.classList.toggle('has', q > 0);
+    });
     $('total').textContent = p.total;
     var n = Cost.skewerCount(p.lines), pl = $('profitLine');
     if (!n) { pl.textContent = ''; return; }
@@ -75,7 +96,10 @@
   }
   function add(k, d) { cart[k] = Math.max(0, (cart[k] || 0) + d); render(); }
 
-  $('menu').onclick = function (e) { var b = e.target.closest('.item'); if (b) add(b.dataset.item, 1); };
+  $('menu').onclick = function (e) {
+    var s = e.target.closest('.step button'); if (s) { add(s.dataset.k, +s.dataset.d); return; }
+    var b = e.target.closest('.pbody'); if (b) add(b.dataset.item, 1);
+  };
   $('cart').onclick = function (e) { var b = e.target.closest('button'); if (b) add(b.dataset.k, +b.dataset.d); };
   $('clearBtn').onclick = function () { cart = {}; render(); };
 
@@ -125,8 +149,16 @@
     $('ppIdIn').value = localStorage.getItem('promptpayId') || '';
     draftMenu = JSON.parse(JSON.stringify(config.menu));
     renderMenuEd(); renderCostEd();
+    $('tokenIn').type = 'password'; $('tokShow').textContent = 'แสดง';
+    updConn();
     $('setDlg').hidden = false;
   }
+  function updConn() {
+    var ok = !!(localStorage.getItem('apiUrl') && localStorage.getItem('apiToken'));
+    var c = $('connStatus'); c.className = 'conn ' + (ok ? 'ok' : 'no');
+    c.textContent = ok ? '✅ เชื่อมต่อระบบหลังบ้านแล้ว' : '⚠️ ยังไม่ได้เชื่อมต่อ (ใส่ URL และ Token หรือเปิดลิงก์ตั้งค่า)';
+  }
+  $('tokShow').onclick = function () { var t = $('tokenIn'); var h = t.type === 'password'; t.type = h ? 'text' : 'password'; this.textContent = h ? 'ซ่อน' : 'แสดง'; };
   var draftMenu = [];
   function renderMenuEd() {
     $('menuEd').innerHTML = draftMenu.map(function (m, i) {
@@ -542,4 +574,5 @@
 
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js');
   renderMenu(); render(); updUi(); syncNow(); refreshConfig(); refreshRecs();
+  if (setupMsg) status(setupMsg, setupMsg.indexOf('✅') < 0);
 })();
