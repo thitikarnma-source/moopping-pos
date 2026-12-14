@@ -42,6 +42,11 @@
   <label>เลือกช่วง<input id="rpDate" type="date"></label>
   <div class="actions"><button id="rpGo" class="ghost">โหลดใหม่</button></div>
   <div id="rpOut"></div>
+  <details id="simBox"><summary>เครื่องคิดกำไร (จำลอง)</summary>
+    <div id="simIn"></div>
+    <div id="simOut"></div>
+    <div class="actions"><button id="simReset" class="ghost">รีเซ็ตจากค่าตั้งต้น</button><button id="simApply" class="ghost">ใช้ค่านี้ในตั้งค่าต้นทุน</button></div>
+  </details>
 </div>
 <div id="viewSell">
   <div id="todayBar">วันนี้ ฿0 · 0 บิล</div>
@@ -145,6 +150,7 @@
 <script src="plan.js"></script>
 <script src="stock.js"></script>
 <script src="report.js"></script>
+<script src="simulator.js"></script>
 <script src="promptpay.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="api.js"></script>
@@ -153,6 +159,7 @@
 <script src="ui-crm.js"></script>
 <script src="ui-stock.js"></script>
 <script src="ui-report.js"></script>
+<script src="ui-sim.js"></script>
 <script src="ui-settings.js"></script>
 <script src="app.js"></script>
 </body></html>
