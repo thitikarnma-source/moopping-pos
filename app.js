@@ -79,6 +79,8 @@
     var p = priced(), h = '';
     p.lines.forEach(function (l) {
       h += '<div class="sum"><span>' + esc(l.name) + ' ×' + l.qty + '</span><b>= ' + l.line_total + '฿</b></div>';
+      var mi = config.menu.filter(function (m) { return m.id === l.id; })[0], sv = Pricing.promoSaving(mi, l.qty);
+      if (sv > 0) h += '<div class="promo">โปร ' + mi.promo.qty + ' ไม้ ' + mi.promo.price + '฿ (ประหยัด ' + sv + '฿)</div>';
     });
     $('cart').innerHTML = h;
     Array.prototype.forEach.call(document.querySelectorAll('#menu .qty'), function (el) {
@@ -103,23 +105,36 @@
   $('cart').onclick = function (e) { var b = e.target.closest('button'); if (b) add(b.dataset.k, +b.dataset.d); };
   $('clearBtn').onclick = function () { cart = {}; render(); };
 
+  var cashStr = '';
   function updChange() {
-    var r = parseInt($('cashIn').value, 10) || 0;
-    $('changeOut').textContent = Math.max(0, Pricing.change(total(), r));
-    $('cashOk').disabled = r < total();
+    var cs = Pricing.cashState(total(), cashStr);
+    $('cashRecv').textContent = parseInt(cashStr, 10) || 0;
+    $('changeOut').textContent = cs.change;
+    $('changeBox').className = 'chg ' + (cs.ok ? 'ok' : 'bad');
+    $('changeLbl').textContent = cs.ok ? 'เงินทอน' : 'เงินไม่พอ ขาดอีก';
+    if (!cs.ok) $('changeOut').textContent = cs.short;
+    $('cashOk').disabled = !cs.ok;
   }
-  $('cashBtn').onclick = function () {
+  function openCash() {
     if (!total()) return;
     $('cashTotal').textContent = total();
-    $('cashIn').value = total();
-    var q = '';
-    [total(), 20, 50, 100, 500, 1000].forEach(function (v) { q += '<button data-v="' + v + '">' + v + '</button>'; });
+    cashStr = '';
+    var q = '<button data-v="' + total() + '">พอดี</button>';
+    [20, 50, 100, 500, 1000].forEach(function (v) { q += '<button data-v="' + v + '">' + v + '</button>'; });
     $('quick').innerHTML = q;
+    if (!$('keypad').innerHTML) $('keypad').innerHTML = ['1','2','3','4','5','6','7','8','9','00','0','back'].map(function (k) { return '<button data-k="' + k + '">' + (k === 'back' ? '⌫' : k) + '</button>'; }).join('');
     updChange(); $('cashDlg').hidden = false;
-  };
-  $('quick').onclick = function (e) { var b = e.target.closest('button'); if (b) { $('cashIn').value = b.dataset.v; updChange(); } };
-  $('cashIn').oninput = updChange;
+  }
+  $('cashBtn').onclick = openCash;
+  $('quick').onclick = function (e) { var b = e.target.closest('button'); if (b) { cashStr = String(b.dataset.v); updChange(); } };
+  $('keypad').onclick = function (e) { var b = e.target.closest('button'); if (b) { cashStr = Pricing.keypad(cashStr, b.dataset.k); updChange(); } };
   $('cashCancel').onclick = function () { $('cashDlg').hidden = true; };
+
+  // today strip: local tally of bills/amount on this device, keyed by local date
+  function loadDay() { try { var t = JSON.parse(localStorage.getItem('dayTotals')); if (t && typeof t === 'object') return t; } catch (e) {} return {}; }
+  function renderToday() { var d = Pricing.dayGet(loadDay(), today()); $('todayBar').textContent = 'วันนี้ ฿' + d.sum + ' · ' + d.n + ' บิล'; }
+  var toastT = null;
+  function showDone() { var t = $('doneToast'); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 1200); }
 
   function buildSale(method) {
     var p = priced(), n = Cost.skewerCount(p.lines), ds = dayCount() + n;
@@ -131,18 +146,21 @@
   }
   function commit(sale, msg) {
     addDayCount(sale.skewers || 0);
+    var dt = Pricing.dayAdd(loadDay(), today(), sale.total), ks = Object.keys(dt).sort();
+    while (ks.length > 60) delete dt[ks.shift()];
+    localStorage.setItem('dayTotals', JSON.stringify(dt)); renderToday(); showDone();
     cart = {}; render();
     status(msg);
     store.add(sale).then(function () { updUi(); syncNow(); }, function (err) { status('บันทึกในเครื่องไม่สำเร็จ: ' + err, true); });
   }
   $('cashOk').onclick = function () {
-    var chg = Pricing.change(total(), parseInt($('cashIn').value, 10) || 0);
+    var chg = Pricing.change(total(), parseInt(cashStr, 10) || 0);
     var sale = buildSale('cash');
     $('cashDlg').hidden = true;
     commit(sale, 'บันทึกแล้ว ทอน ' + chg + ' บาท');
   };
 
-  var ppSale = null;
+  var ppSale = null; renderToday();
   function openSettings() {
     $('urlIn').value = localStorage.getItem('apiUrl') || '';
     $('tokenIn').value = localStorage.getItem('apiToken') || '';
@@ -222,6 +240,10 @@
     $('ppDlg').hidden = false;
   };
   var ppOrder = null, ppPick = false;
+  $('ppToCash').onclick = function () {
+    if (ppOrder || !ppSale) { status('สลับเป็นเงินสดได้เฉพาะการขายหน้าร้าน', true); return; }
+    ppSale = null; $('ppDlg').hidden = true; openCash();
+  };
   $('ppCancel').onclick = function () { ppSale = null; ppOrder = null; ppPick = false; $('ppDlg').hidden = true; };
   $('ppOk').onclick = function () {
     if (ppOrder) { var po = ppOrder, pk = ppPick; ppOrder = null; ppPick = false; $('ppDlg').hidden = true; setPaid(po, 'promptpay', pk); return; }

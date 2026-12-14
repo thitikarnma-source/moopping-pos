@@ -22,7 +22,7 @@ header .ghost{min-height:44px;min-width:48px;padding:6px 12px;background:rgba(25
 #status{margin-top:10px;text-align:center;min-height:24px;max-width:480px;margin-left:auto;margin-right:auto;font-weight:600}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}
 .dlg[hidden]{display:none}
-.dlg{z-index:10}#custDlg,#payDlg,#cashDlg,#ppDlg{z-index:20}#setDlg{z-index:30}
+.dlg{z-index:10}#custDlg,#payDlg{z-index:20}#cashDlg,#ppDlg{z-index:22}#setDlg{z-index:30}
 .dhead.unpaid{color:var(--brand)}
 .box{background:#fff;border-radius:18px;padding:18px;width:100%;max-width:400px;margin:auto}
 .box input,.box select,main input{width:100%;font:inherit;font-size:20px;padding:12px;margin:6px 0;border:2px solid var(--line);border-radius:12px;background:#fff}
@@ -65,3 +65,21 @@ nav#tabs button.on{background:var(--brand);color:#fff}
 .hint{font-size:14px;color:var(--mut);margin:6px 0}
 .pw{display:flex;gap:8px;align-items:center}.pw input{flex:1}.pw .ghost{min-height:52px;padding:6px 14px}
 .medit{background:#faf3e6;border-radius:12px;padding:8px;margin:6px 0}
+
+#todayBar{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:10px;font-size:15px;font-weight:700;color:var(--mut);text-align:center}
+.promo{color:var(--ok);font-size:16px;font-weight:600;padding:0 4px 6px;border-bottom:1px dashed var(--line)}
+.dlg.full{background:#fff;padding:0;align-items:stretch}
+.fbox{width:100%;max-width:480px;margin:0 auto;padding:10px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.ftop{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:20px}
+.ftop .ghost{min-height:48px}
+.flabel{text-align:center;color:var(--mut);font-size:16px}
+.fbig{text-align:center;font-size:64px;font-weight:800;line-height:1.1}
+.recv{font-size:26px;color:var(--ink)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.keypad button{background:#ece3d4;font-size:26px;font-weight:700;min-height:56px;padding:0}
+.chg{text-align:center;font-size:34px;font-weight:800;padding:6px;border-radius:14px}
+.chg b{font-size:52px}.chg.ok{color:var(--ok);background:#e3f4e8}.chg.bad{color:#c0392b;background:#fde8e6;font-size:26px}.chg.bad b{font-size:40px}
+.primary.big{min-height:72px;font-size:26px;flex:none}
+.linkbtn{background:none;color:#1a5fb4;text-decoration:underline;font-size:18px;min-height:48px}
+#doneToast{position:fixed;inset:0;z-index:50;background:rgba(30,142,62,.94);color:#fff;font-size:56px;font-weight:800;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#doneToast[hidden]{display:none}

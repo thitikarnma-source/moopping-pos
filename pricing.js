@@ -34,6 +34,34 @@
   function riceTotal(n) { return itemTotal(DEFAULT_MENU[1], n); }
   function total(skewers, rice) { return skewerTotal(skewers || 0) + riceTotal(rice || 0); }
   function change(total, received) { return received - total; }
-  return { SKEWER: SKEWER, RICE: RICE, DEFAULT_MENU: DEFAULT_MENU, itemTotal: itemTotal, priceCart: priceCart,
+  // baht saved by the promo vs. paying unit price for every unit (0 if no promo applies)
+  function promoSaving(item, n) {
+    n = n || 0;
+    var pr = item && item.promo;
+    if (!pr || !(pr.qty > 0) || n < pr.qty) return 0;
+    return Math.max(0, n * item.unit_price - itemTotal(item, n));
+  }
+  // cash keypad: str is the received amount typed so far; key is '0'-'9', '00' or 'back'
+  function keypad(str, key) {
+    str = String(str || '');
+    if (key === 'back') return str.slice(0, -1);
+    if (!/^(\d|00)$/.test(String(key))) return str;
+    if (str === '' && /^0+$/.test(key)) return '';
+    return (str + key).slice(0, 7);
+  }
+  // -> { ok, change, short } for the cash sheet
+  function cashState(total, received) {
+    received = Math.max(0, Math.floor(Number(received)) || 0);
+    return { ok: received >= total, change: Math.max(0, received - total), short: Math.max(0, total - received) };
+  }
+  // per-date tally of {n, sum}: add one sale
+  function dayAdd(tally, date, amount) {
+    var t = {}; Object.keys(tally || {}).forEach(function (k) { t[k] = tally[k]; });
+    var c = t[date] || { n: 0, sum: 0 };
+    t[date] = { n: c.n + 1, sum: c.sum + (Number(amount) || 0) };
+    return t;
+  }
+  function dayGet(tally, date) { var c = tally && tally[date]; return c ? { n: c.n || 0, sum: c.sum || 0 } : { n: 0, sum: 0 }; }
+  return { promoSaving: promoSaving, keypad: keypad, cashState: cashState, dayAdd: dayAdd, dayGet: dayGet, SKEWER: SKEWER, RICE: RICE, DEFAULT_MENU: DEFAULT_MENU, itemTotal: itemTotal, priceCart: priceCart,
     skewerTotal: skewerTotal, riceTotal: riceTotal, total: total, change: change };
 });
