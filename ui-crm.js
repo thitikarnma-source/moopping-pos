@@ -1,0 +1,179 @@
+function custName(id) { var c = customers.filter(function (x) { return x.customer_id === id; })[0]; return c ? c.name : '(ไม่พบลูกค้า)'; }
+function saveCustomer(c) {
+  c.updated_at = nowIso();
+  customers = Orders.mergeById(customers, [c], 'customer_id');
+  saveLists(); renderCust(); enqueue('customer', c);
+}
+function saveOrder(o) {
+  o.updated_at = nowIso();
+  orders = Orders.mergeById(orders, [o], 'order_id');
+  saveLists(); renderPickups(); enqueue('order', o);
+  // Revenue: picked up + paid => one sale with sale_id = order_id (server dedups by sale_id, so no double count).
+  if (o.status === 'picked_up' && Number(o.paid) === 1) {
+    var items = JSON.parse(o.items_json || '[]');
+    store.add({ sale_id: o.order_id, ts: nowIso(), branch: o.branch || 'main',
+      items: items.map(function (l) { return { item: l.item, qty: l.qty, unit_price: l.unit_price, line_total: l.line_total }; }),
+      total: o.total, payment_method: o.payment_method || 'cash', cost_total: o.cost_total, profit: o.profit, skewers: 0 })
+      .then(function () { updUi(); syncNow(); });
+  }
+}
+function setPaid(o, method, pick) {
+  var n = JSON.parse(JSON.stringify(o)); n.paid = 1; n.payment_method = method; if (pick) n.status = 'picked_up'; saveOrder(n);
+}
+// customers
+var editCust = null, custDone = null;
+function renderCust() {
+  var l = Orders.searchCustomers(customers, $('custQ').value);
+  $('custList').innerHTML = l.map(function (c) {
+    return '<div class="card" data-id="' + esc(c.customer_id) + '"><b>' + esc(c.name) + '</b> <small>' + esc(c.phone || '') + '</small><br><small>' +
+      esc([c.line_id && 'LINE ' + c.line_id, c.facebook && 'FB ' + c.facebook, c.note].filter(Boolean).join(' | ')) + '</small></div>';
+  }).join('') || '<p>ยังไม่มีลูกค้า</p>';
+}
+$('custQ').oninput = renderCust;
+function openCust(c, done) {
+  editCust = c || { customer_id: uuid(), created_at: nowIso(), branch: 'main' };
+  custDone = done || null;
+  $('cName').value = editCust.name || ''; $('cPhone').value = editCust.phone || ''; $('cLine').value = editCust.line_id || '';
+  $('cFb').value = editCust.facebook || ''; $('cNote').value = editCust.note || '';
+  $('custDlg').hidden = false;
+}
+$('custNew').onclick = function () { openCust(); };
+$('custList').onclick = function (e) {
+  var d = e.target.closest('.card'); if (!d) return;
+  openCust(customers.filter(function (c) { return c.customer_id === d.dataset.id; })[0]);
+};
+$('custCancel').onclick = function () { $('custDlg').hidden = true; };
+$('custSave').onclick = function () {
+  var name = $('cName').value.trim();
+  if (!name) { showStatus('ใส่ชื่อลูกค้า', true); return; }
+  var c = JSON.parse(JSON.stringify(editCust));
+  c.name = name; c.phone = Orders.normPhone($('cPhone').value); c.line_id = $('cLine').value.trim();
+  c.facebook = $('cFb').value.trim(); c.note = $('cNote').value.trim();
+  $('custDlg').hidden = true;
+  saveCustomer(c);
+  if (custDone) custDone(c);
+};
+
+// order form
+var oCart = {}, oCustomer = null;
+function renderOrderForm() {
+  $('oCust').textContent = oCustomer ? 'ลูกค้า: ' + oCustomer.name + ' ' + (oCustomer.phone || '') : 'ยังไม่ได้เลือกลูกค้า';
+  var q = $('oCustQ').value;
+  $('oCustList').innerHTML = q ? Orders.searchCustomers(customers, q).slice(0, 5).map(function (c) {
+    return '<button class="ghost" data-id="' + esc(c.customer_id) + '">' + esc(c.name) + ' ' + esc(c.phone || '') + '</button>';
+  }).join('') : '';
+  var p = Pricing.priceCart(config.menu, oCart);
+  $('oCart').innerHTML = p.lines.map(function (l) {
+    return '<div class="row"><span class="n">' + esc(l.name) + ' x' + l.qty + ' = ' + l.line_total + '</span>' +
+      '<button data-d="-1" data-k="' + esc(l.id) + '">−</button><button data-d="1" data-k="' + esc(l.id) + '">+</button></div>';
+  }).join('');
+  $('oTotal').textContent = p.total;
+}
+$('ordNew').onclick = function () {
+  oCart = {}; oCustomer = null; $('oCustQ').value = ''; $('oNote').value = ''; $('oPaid').checked = false; $('oMethod').value = 'cash';
+  var d = new Date(Date.now() + 86400000);
+  $('oPickup').value = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T09:00';
+  $('oMenu').innerHTML = activeMenu().map(function (m) {
+    return '<button class="item" data-item="' + esc(m.id) + '">' + esc(m.name) + '<small>' + promoText(m) + '</small></button>';
+  }).join('');
+  renderOrderForm(); $('ordDlg').hidden = false;
+};
+$('oMenu').onclick = function (e) { var b = e.target.closest('.item'); if (b) { oCart[b.dataset.item] = (oCart[b.dataset.item] || 0) + 1; renderOrderForm(); } };
+$('oCart').onclick = function (e) { var b = e.target.closest('button'); if (b) { oCart[b.dataset.k] = Math.max(0, (oCart[b.dataset.k] || 0) + +b.dataset.d); renderOrderForm(); } };
+$('oCustQ').oninput = renderOrderForm;
+$('oCustList').onclick = function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  oCustomer = customers.filter(function (c) { return c.customer_id === b.dataset.id; })[0]; $('oCustQ').value = ''; renderOrderForm();
+};
+$('oCustNew').onclick = function () { openCust(null, function (c) { oCustomer = c; renderOrderForm(); }); };
+$('oCancel').onclick = function () { $('ordDlg').hidden = true; };
+$('oSave').onclick = function () {
+  var p = Pricing.priceCart(config.menu, oCart);
+  if (!oCustomer) { showStatus('เลือกลูกค้าก่อน', true); return; }
+  if (!p.lines.length) { showStatus('เลือกสินค้าก่อน', true); return; }
+  if (!$('oPickup').value) { showStatus('ใส่วัน-เวลารับ', true); return; }
+  var cost = Math.round(Cost.saleCost(p.lines, config.settings, Cost.skewerCount(p.lines)) * 100) / 100, paid = $('oPaid').checked;
+  var t = nowIso();
+  $('ordDlg').hidden = true;
+  saveOrder({ order_id: uuid(), customer_id: oCustomer.customer_id, created_at: t, pickup_at: $('oPickup').value,
+    items_json: JSON.stringify(p.lines.map(function (l) { return { item: l.id, name: l.name, qty: l.qty, unit_price: l.unit_price, line_total: l.line_total }; })),
+    total: p.total, cost_total: cost, profit: Math.round((p.total - cost) * 100) / 100, status: 'pending', paid: paid ? 1 : 0,
+    payment_method: paid ? $('oMethod').value : '', note: $('oNote').value.trim(), branch: 'main' });
+};
+
+// pickup list
+function renderPickups() {
+  var gs = Orders.groupPickups(orders, todayKey()), h = '';
+  gs.forEach(function (g) {
+    h += '<div class="dhead ' + g.kind + '">' + (g.kind === 'today' ? 'วันนี้ ' : g.kind === 'past' ? 'เลยกำหนด ' : g.kind === 'unpaid' ? 'รับของแล้ว ' : '') + esc(g.date) + ' (' + g.orders.length + ' ออเดอร์, ' + g.total + ' บาท)</div>';
+    g.orders.forEach(function (o) {
+      var items = []; try { items = JSON.parse(o.items_json || '[]'); } catch (e) {}
+      h += '<div class="card" data-id="' + esc(o.order_id) + '"><b>' + esc(String(o.pickup_at).slice(11, 16)) + ' ' + esc(custName(o.customer_id)) + '</b><br>' +
+        items.map(function (l) { return esc(l.name) + ' x' + l.qty; }).join(', ') + '<br>' + o.total + ' บาท ' +
+        (Number(o.paid) === 1 ? '<span style="color:#27ae60">จ่ายแล้ว</span>' : '<span style="color:#c0392b">ยังไม่จ่าย</span>') +
+        (o.note ? '<br><small>' + esc(o.note) + '</small>' : '') +
+        '<div class="actions">' + (o.status === 'pending' ? '<button data-a="pick">รับแล้ว</button>' : '') + (Number(o.paid) === 1 ? '' : '<button data-a="pay">จ่ายแล้ว</button>') +
+        (o.status === 'pending' ? '<button class="ghost" data-a="cancel">ยกเลิก</button>' : '') + '</div></div>';
+    });
+  });
+  $('pickups').innerHTML = h || '<p>ไม่มีออเดอร์ค้าง</p>';
+}
+var planText = '';
+function renderPlan() {
+  var d = $('planDate').value; if (!d) { $('planOut').innerHTML = ''; return; }
+  var r = Plan.build(orders, config.menu, config.settings, d), t = r.totals;
+  planText = Plan.shoppingText(r, d);
+  $('planOut').innerHTML = '<div class="card">ไม้หมูปิ้ง <b>' + t.skewers + '</b> ไม้ (ออเดอร์ ' + t.order_skewers + ' + หน้าร้าน ' + t.walkin_skewers + ')<br>' +
+    'ข้าวเหนียว <b>' + t.rice + '</b> ถุง<br>หมูที่ต้องซื้อ <b>' + r.pork_kg + '</b> กก.<br>ข้าวเหนียวสาร <b>' + r.rice_kg_dry + '</b> กก.' +
+    r.other.map(function (o) { return '<br>' + esc(o.name) + ' x' + o.qty; }).join('') + '</div>' +
+    r.orders.map(function (o) { var items = []; try { items = JSON.parse(o.items_json || '[]'); } catch (e) {}
+      return '<div class="card"><b>' + esc(String(o.pickup_at).slice(11, 16)) + ' ' + esc(custName(o.customer_id)) + '</b><br>' + items.map(function (l) { return esc(l.name) + ' x' + l.qty; }).join(', ') + '</div>'; }).join('') +
+    (r.orders.length ? '' : '<p>ไม่มีออเดอร์วันนี้</p>');
+}
+$('planDate').onchange = renderPlan;
+$('planCopy').onclick = function () {
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(planText).then(function () { showStatus('คัดลอกแล้ว'); }, function () { prompt('คัดลอกข้อความนี้', planText); });
+  else prompt('คัดลอกข้อความนี้', planText);
+};
+function findOrder(id) { return orders.filter(function (o) { return o.order_id === id; })[0]; }
+var payTarget = null, payPick = false;
+$('pickups').onclick = function (e) {
+  var b = e.target.closest('button'), d = e.target.closest('.card'); if (!b || !d) return;
+  var o = findOrder(d.dataset.id); if (!o) return;
+  var n = JSON.parse(JSON.stringify(o));
+  if (b.dataset.a === 'pick') {
+    if (Number(o.paid) === 1) { n.status = 'picked_up'; saveOrder(n); }
+    else { payTarget = o; payPick = true; $('payTotal').textContent = o.total; $('payLater').hidden = false; $('payDlg').hidden = false; } // unpaid: collect payment first
+  }
+  else if (b.dataset.a === 'cancel') { if (confirm('ยกเลิกออเดอร์นี้?')) { n.status = 'cancelled'; saveOrder(n); } }
+  else if (b.dataset.a === 'pay') { payTarget = o; payPick = false; $('payLater').hidden = true; $('payTotal').textContent = o.total; $('payDlg').hidden = false; }
+};
+$('payCancel').onclick = function () { payTarget = null; payPick = false; $('payDlg').hidden = true; };
+$('payLater').onclick = function () { // picked up but unpaid: stays in the ค้างจ่าย group
+  var o = payTarget; payTarget = null; payPick = false; $('payDlg').hidden = true;
+  if (o) { var n = JSON.parse(JSON.stringify(o)); n.status = 'picked_up'; saveOrder(n); }
+};
+$('payCash').onclick = function () { var o = payTarget, pk = payPick; payTarget = null; payPick = false; $('payDlg').hidden = true; if (o) setPaid(o, 'cash', pk); };
+$('payPp').onclick = function () {
+  var o = payTarget, id = localStorage.getItem('promptpayId');
+  if (!o) return;
+  if (!id) { showStatus('ตั้งค่า PromptPay ID ก่อน', true); $('payDlg').hidden = true; openSettings(); return; }
+  var data;
+  try { data = PromptPay.payload(id, o.total); } catch (err) { showStatus(err.message, true); return; }
+  var qr = qrcode(0, 'M'); qr.addData(data); qr.make();
+  $('ppQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+  $('ppTotal').textContent = o.total; $('ppMask').textContent = PromptPay.mask(id);
+  ppSale = null; ppOrder = o; ppPick = payPick; payTarget = null; payPick = false; $('payDlg').hidden = true; $('ppDlg').hidden = false;
+};
+
+function refreshRecs() {
+  var url = localStorage.getItem('apiUrl'), token = localStorage.getItem('apiToken');
+  if (!url || !navigator.onLine) return Promise.resolve();
+  function get(a) { return Outbox.api(fetch.bind(window), url, Outbox.getBody(token, a)); }
+  return Promise.all([get('customers'), get('orders')]).then(function (rs) {
+    if (rs[0].ok) customers = Orders.mergeById(customers, rs[0].customers, 'customer_id');
+    if (rs[1].ok) orders = Orders.mergeById(orders, rs[1].orders.map(function (o) { ['paid', 'total', 'cost_total', 'profit'].forEach(function (k) { o[k] = Number(o[k]) || 0; }); return o; }), 'order_id');
+    saveLists(); renderCust(); renderPickups();
+  }, function () {});
+}
+window.addEventListener('online', refreshRecs);

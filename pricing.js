@@ -1,14 +1,11 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.Pricing = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
-  var SKEWER = 7, PROMO_QTY = 3, PROMO_PRICE = 20, RICE = 10;
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./defaults.js'));
+  else root.Pricing = factory(root.Defaults);
+})(typeof self !== 'undefined' ? self : this, function (Defaults) {
+  var SKEWER = Defaults.SKEWER, RICE = Defaults.RICE;
 
-  // Menu is data (Slice 4). promo: null or {qty, price} = every `qty` units cost `price` in total.
-  var DEFAULT_MENU = [
-    { id: 'skewer', name: 'หมูปิ้ง', unit_price: SKEWER, kind: 'skewer', active: true, promo: { qty: PROMO_QTY, price: PROMO_PRICE } },
-    { id: 'rice', name: 'ข้าวเหนียว', unit_price: RICE, kind: 'rice', active: true, promo: null }
-  ];
+  // Menu is data (Slice 4); defaults live in defaults.js.
+  var DEFAULT_MENU = JSON.parse(JSON.stringify(Defaults.MENU));
 
   function itemTotal(item, n) {
     n = n || 0;
