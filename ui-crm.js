@@ -141,6 +141,7 @@ $('oSave').onclick = function () {
   if (!$('oPickup').value) { showStatus('ใส่วัน-เวลารับ', true); return; }
   var cost = Math.round(Cost.saleCost(p.lines, config.settings, Cost.skewerCount(p.lines)) * 100) / 100, paid = $('oPaid').checked;
   var t = nowIso();
+  if (Rounds.isPastCutoff(String($('oPickup').value).slice(0, 10), Date.now(), cutoffTime())) showStatus('เลยเวลาปิดรับรอบนี้ (บันทึกแล้ว)', true);
   $('ordDlg').hidden = true;
   saveOrder({ order_id: uuid(), customer_id: oCustomer.customer_id, created_at: t, pickup_at: $('oPickup').value,
     items_json: JSON.stringify(p.lines.map(function (l) { return { item: l.id, name: l.name, qty: l.qty, unit_price: l.unit_price, line_total: l.line_total, ws: l.ws }; })),
@@ -224,3 +225,31 @@ function refreshRecs() {
   }, function () {});
 }
 window.addEventListener('online', refreshRecs);
+// ---- Slice 13: pre-order rounds (round = pickup date; cutoff = day before at cutoffTime, Thailand time) ----
+function cutoffTime() { return Rounds.normCutoff(localStorage.getItem('cutoffTime')); }
+var roundSkewers = 0;
+function renderRound() {
+  var d = $('planDate').value; if (!d) { $('roundOut').innerHTML = ''; roundSkewers = 0; return; }
+  var r = Rounds.summary(orders, config.menu, d, Date.now(), cutoffTime()); roundSkewers = r.skewers;
+  $('roundOut').innerHTML = '<div class="card"><b>รอบรับ ' + esc(d) + '</b> ' +
+    (r.closed ? '<b style="color:#c0392b">ปิดรับแล้ว</b>' : '<b style="color:#27ae60">เปิดรับ</b>') +
+    ' <small>(ปิด ' + esc(Rounds.thDate(r.cutoff_ms)) + ' ' + esc(cutoffTime()) + ')</small><br>' +
+    'ออเดอร์ <b>' + r.orders + '</b> · ไม้รวม <b>' + r.skewers + '</b> (ปลีก ' + r.skewers_normal + ' / ส่ง ' + r.skewers_ws + ') · ข้าวเหนียว <b>' + r.rice + '</b> ถุง' +
+    r.by_item.map(function (b) { return '<br>' + esc(b.name) + (b.ws ? ' [ส่ง]' : '') + ' x' + b.qty; }).join('') +
+    r.other.map(function (b) { return '<br>' + esc(b.name) + ' x' + b.qty; }).join('') + '</div>';
+}
+function updCutWarn() {
+  var pk = String($('oPickup').value || '').slice(0, 10);
+  $('oCutWarn').hidden = !(pk && Rounds.isPastCutoff(pk, Date.now(), cutoffTime()));
+}
+$('oPickup').onchange = updCutWarn; $('oPickup').oninput = updCutWarn;
+$('ordNew').addEventListener('click', updCutWarn);
+$('planDate').addEventListener('change', renderRound);
+$('roundSim').onclick = function () {
+  renderRound();
+  if (!roundSkewers) { showStatus('ไม่มีไม้ในรอบนี้', true); return; }
+  $('simBox').open = true;
+  if (!$('simIn').innerHTML) simReset();
+  var i = document.querySelector('#simIn input[data-k="volume"]'); if (i) { i.value = roundSkewers; simRender(); }
+  showStatus('ส่งยอด ' + roundSkewers + ' ไม้ไปเครื่องคิดกำไรแล้ว (ดูในแท็บรายงาน)');
+};
